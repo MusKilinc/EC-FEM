@@ -6,10 +6,7 @@ class PrismaticFrameElement:
     """
     Standard 2D Euler-Bernoulli frame element with a constant cross-section.
 
-    Used as the reference (benchmark) method: a non-prismatic member is
-    discretised into N prismatic sub-elements, each evaluated at its midpoint
-    cross-section properties.  As N → ∞ the stepwise solution converges to
-    the exact result provided by :class:`~ecfem.elements.VariableFrameElement`.
+    Midpoint-property comparison element for stepped meshes.
 
     Parameters
     ----------

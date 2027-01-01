@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "Please cite the software version used for your analysis."
+type: software
+title: "EC-FEM: Static-equilibrium interpolation for non-prismatic beams and planar frames"
+version: "2.0.0"
+authors:
+  - family-names: "Kilinc"
+    given-names: "Muslum"
+    orcid: "https://orcid.org/0000-0002-8837-3922"
+  - family-names: "Al-Anbagi"
+    given-names: "Mustafa"
+repository-code: "https://github.com/MusKilinc/EC-FEM"
+license: MIT
+keywords:
+  - finite element method
+  - non-prismatic beams
+  - modal analysis

@@ -1,0 +1,7 @@
+CPU AMD EPYC 9V74 80-Core Processor
+Platform Linux-6.18.64-x86_64-with-glibc2.41
+Python 3.12.16
+NumPy 2.3.5
+SciPy 1.17.0
+Pandas 2.2.3
+Repeats 30; one numerical-library thread

@@ -1,150 +1,70 @@
-# EC-FEM: Elastic Curve-based Finite Element Method
+# EC-FEM
 
-> Companion code for the manuscript:  
-> **Kilinc, M. & Al-Anbagi, M. (2024). EC-FEM: An exact finite element formulation for non-prismatic frame members.** *[Journal Name]*, doi:[your-doi]
+**Static-equilibrium interpolation for non-prismatic Euler–Bernoulli beams and planar frames**
 
-[![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![DOI](https://img.shields.io/badge/DOI-10.xxxx%2Fxxxxx-orange)](https://doi.org/10.xxxx/xxxxx)
+Muslum Kilinc and Mustafa Al-Anbagi
 
----
+This repository accompanies *Effect of Static-Equilibrium Mass Interpolation on the Modal Accuracy of Non-Prismatic Planar Frames*. It contains an installable Python library and a stand-alone [reproduction package](reproduction/README.md) for Tables 1–8, Figs. 1–4 and Figs. S1–S4.
 
-## Overview
+![Cantilever, gable frame and five-story frame benchmarks](reproduction/results/fig1_geometry.png)
 
-EC-FEM derives element stiffness and mass matrices directly from the governing differential equation of the elastic curve, so the resulting shape functions satisfy equilibrium **exactly** for any continuous variation of the section properties EI(z) and EA(z).
+## What the method predicts
 
-**Key results from the paper:**
+For straight, linearly elastic members with positive section area and second moment of area, the static equilibrium field gives the exact end stiffness within Euler–Bernoulli theory when integrated exactly. Computed matrices are subject to quadrature and round-off. Distributed loads require consistent nodal loads. Interior displacements under distributed loads also require a particular solution.
 
-| Method | Elements needed | Tip displacement error |
-|--------|----------------|----------------------|
-| Stepwise (prismatic) | N = 50 | 0.016% |
-| Stepwise (prismatic) | N = 1 | 44.8% |
-| **EC-FEM (exact)** | **N = 1** | **< 0.001%** |
+Mass interpolation uses the static displacement field. Natural frequencies remain approximate. For example, the one-element cantilever gives a tip displacement of −3.194399 mm and a fundamental frequency of 14.368273 Hz. The independent polynomial reference gives 14.188063 Hz. Check mesh convergence for the modes of interest. The core EC model excludes shear deformation and rotary inertia.
 
-A single EC-FEM element replaces hundreds of prismatic sub-elements without loss of accuracy.
+## Install from a checkout
 
----
+Use Python 3.12 for the archived study. From the repository root, create an environment with `python -m venv .venv` and activate it with `source .venv/bin/activate` on Linux/macOS or `.venv\Scripts\Activate.ps1` in PowerShell.
 
-## Installation
-
-```bash
-# Clone the repository
-git clone https://github.com/MusKilinc/EC-FEM
-cd ec-fem
-
-# Install the core library
-pip install .
-
-# Install with dependencies for the example scripts
-pip install ".[examples]"
-```
-
-Or install directly from GitHub:
-
-```bash
-pip install "git+https://github.com/MusKilinc/EC-FEM"
-```
-
----
-
-## Quickstart
-
-```python
-import sympy as sp
-from ecfem import VariableFrameElement, SystemAssembler
-
-# Define a linearly tapered beam: h(z) from 0.40 m to 0.20 m over 5 m
-z = sp.symbols('z')
-b, h0, h1, L = 0.2, 0.4, 0.2, 5.0
-h_z = h0 + (h1 - h0) / L * z
-
-elem = VariableFrameElement(
-    E     = 200e9,
-    I_expr = b * h_z**3 / 12,
-    A_expr = b * h_z,
-    L     = L,
-    rho   = 7850,
-)
-
-K_local, M_local = elem.get_local_matrices()
-print("Stiffness matrix (6×6):")
-print(K_local)
-```
-
----
-
-## Reproducing the Paper Results
-
-Each example script corresponds to a specific section of the manuscript:
-
-| Script | Paper section | Description |
-|--------|--------------|-------------|
-| `examples/01_cantilever_validation.py` | Tables 1–2, Figure 5 | Convergence study — tapered cantilever beam |
-| `examples/02_portal_frame.py`          | Table 4               | Free-vibration analysis — gable portal frame |
-| `examples/03_multistory_frame.py`      | Tables 5–6            | Efficiency benchmark — 5-story 3-bay frame |
-
-Run any example from the repository root:
-
-```bash
+```sh
+python -m pip install -r requirements.txt
+python -m pip install .
+python -m unittest discover -s tests
 python examples/01_cantilever_validation.py
+python examples/02_portal_frame.py
+python examples/03_multistory_frame.py
 ```
 
----
+The wheel contains the library. Keep the full checkout for examples, tests and archived data. The examples read exported geometry, assemble the three coarse models and compare available frequencies and loaded tip or ridge displacements with the archived EC rows.
 
-## Repository Structure
-
-```
-ec-fem/
-├── ecfem/                      # Core library
-│   ├── __init__.py
-│   ├── elements.py             # VariableFrameElement  (EC-FEM exact)
-│   ├── stepwise.py             # PrismaticFrameElement (reference method)
-│   └── assembly.py             # SystemAssembler + solvers
-├── examples/
-│   ├── 01_cantilever_validation.py
-│   ├── 02_portal_frame.py
-│   └── 03_multistory_frame.py
-├── pyproject.toml
-├── requirements.txt
-├── LICENSE
-└── README.md
-```
-
----
-
-## API Reference
-
-### `VariableFrameElement`
-
-Exact 6×6 stiffness and mass matrices for a non-prismatic 2D frame element.
+## Use the library
 
 ```python
-VariableFrameElement(E, I_expr, A_expr, L, rho)
+import numpy as np
+from scipy.linalg import eigvalsh
+from ecfem import ec_matrices
+
+L = 5.0
+def depth(x):
+    return 0.4 - 0.2 * x / L
+
+K, M = ec_matrices(200e9, 7850, L,
+                   lambda x: 0.2 * depth(x),
+                   lambda x: 0.2 * depth(x)**3 / 12, n=24)
+free = np.ix_([4, 5], [4, 5])  # transverse displacement and rotation at the tip
+tip_mm = 1000 * np.linalg.solve(K[free], [-10000., 0.])[0]
+frequencies = np.sqrt(eigvalsh(K[free], M[free])) / (2*np.pi)
+print(tip_mm, frequencies)
 ```
 
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `E` | `float` | Young's modulus [Pa] |
-| `I_expr` | `sympy.Expr` | Second moment of area I(z) [m⁴] |
-| `A_expr` | `sympy.Expr` | Cross-sectional area A(z) [m²] |
-| `L` | `float` | Element length [m] |
-| `rho` | `float` | Mass density [kg/m³] |
+Use consistent SI units. Local DOFs are [u1, v1, θ1, u2, v2, θ2]. Supply vectorized section functions over each local interval [0,L]. Place boundaries at profile breaks. Check integration order for steep profiles. The SymPy interface `VariableFrameElement(E, I_expr, A_expr, L, rho, n=24)` uses the same kernel. Use only trusted expressions.
 
-**Methods:** `get_local_matrices()`, `get_global_matrices(phi)`
+## Reproduce the paper
 
-### `SystemAssembler`
+| Command | Output |
+|---|---|
+| `python reproduce.py quick` | Element checks and independent reference tests |
+| `python reproduce.py figures` | Eight figures from archived CSVs, including the reported timing data |
+| `python reproduce.py full` | Fresh numerical results, 30 timing trials per configuration, figures and consistency checks |
 
-Sparse global matrix assembly and solvers.
+Each command writes to a new folder under `runs/`. Supply a fresh path such as `--out runs/second` to repeat a run. The original data stay in [reproduction/results](reproduction/results). Timing measurements depend on hardware, load and numerical libraries. The figure-only workflow preserves the original timing distributions.
 
-```python
-assembler = SystemAssembler(num_nodes)
-assembler.add_element(K_elem, M_elem, node_i, node_j)
-K_free, M_free, free_dofs = assembler.get_reduced_system(fixed_dofs)
-U = assembler.solve_static(K_free, force_vector)
-freqs, modes = assembler.solve_dynamic(K_free, M_free, num_modes=3)
-```
----
+The [study guide](reproduction/README.md) maps each table and figure to its source. The scripts implement the original study independently of the package installation. A test checks that the installed numerical kernel matches the archived source. The stand-alone study uses the same input models as the examples. Its older script suffixes identify calculation history.
 
-## License
+See [verification results](VERIFICATION.md) for tested tolerances and reference values.
 
-This project is released under the [MIT License](LICENSE).
+## Citation and license
+
+Use [CITATION.cff](CITATION.cff) and record the exact tag or commit used. The manuscript title identifies the associated work. See [changes since 1.0](CHANGELOG.md) before comparing older results. Code is distributed under the [MIT license](LICENSE). The study guide identifies the sources of the published benchmark frequencies and thesis geometries. Cite these sources when reusing the corresponding material.

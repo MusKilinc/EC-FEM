@@ -1,0 +1,2 @@
+segment,start_node,end_node,width_m,start_depth_m,end_depth_m,E_Pa,rho_kg_m3
+1,1,2,0.2,0.4,0.2,200000000000.0,7850.0

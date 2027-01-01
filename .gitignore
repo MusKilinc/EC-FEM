@@ -7,3 +7,6 @@ dist/
 venv/
 .venv/
 *.png
+
+!reproduction/results/*.png
+runs/

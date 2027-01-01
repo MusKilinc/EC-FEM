@@ -1,0 +1,3 @@
+node,x_m,y_m,fixed_x,fixed_y,fixed_rz,Fx_N,Fy_N,Mz_Nm
+1,0,0,1,1,1,0,0,0
+2,5,0,0,0,0,0,-10000,0
