@@ -1,5 +1,7 @@
 # EC-FEM
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25875719.svg)](https://doi.org/10.5281/zenodo.25875719)
+
 **Static-equilibrium interpolation for non-prismatic Euler–Bernoulli beams and planar frames**
 
 Muslum Kilinc and Mustafa Al-Anbagi
